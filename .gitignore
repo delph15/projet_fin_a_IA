@@ -37,3 +37,6 @@ Thumbs.db
 
 # Jupyter
 .ipynb_checkpoints/
+
+# Runner GitHub Actions local
+/actions-runner/

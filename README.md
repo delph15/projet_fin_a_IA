@@ -57,6 +57,20 @@ Pour arrêter les conteneurs :
 docker compose down
 ```
 
+## CI/CD avec GitHub Actions
+
+Le workflow `.github/workflows/ci-cd.yml` lance les tests sur un runner GitHub pour les
+pull requests et les push vers `production`. Après un push valide vers `production` (ou un
+lancement manuel sur cette branche), il déploie les services avec Docker Compose sur un
+runner self-hosted Windows. Aucun cluster Kubernetes ni registre Docker n'est nécessaire.
+
+Dans **Settings → Secrets and variables → Actions → Variables** du dépôt, définir
+`FACTURES_DATA_DIR` comme le chemin absolu vers le dossier `donnees` persistant du PC,
+par exemple `D:\projet_fin_a_IA\donnees`. Ce chemin doit exister et rester hors du dossier
+de travail temporaire du runner. Le runner doit avoir Docker Desktop démarré et la commande
+`docker compose` disponible. En développement local, sans cette variable, Compose conserve
+le dossier `./donnees` par défaut.
+
 | Service | Adresse |
 |---|---|
 | Interface Streamlit | http://localhost:9400 |

@@ -13,7 +13,7 @@ services:
       WEBHOOK_URL: http://localhost:${N8N_PORT:-5678}/
     volumes:
       - n8n_data:/home/node/.n8n
-      - ./donnees:/data/factures
+      - ${FACTURES_DATA_DIR:-./donnees}:/data/factures
     depends_on:
       api:
         condition: service_healthy
@@ -33,7 +33,7 @@ services:
     ports:
       - "127.0.0.1:${API_PORT:-11435}:8000"
     volumes:
-      - ./donnees:/app/donnees
+      - ${FACTURES_DATA_DIR:-./donnees}:/app/donnees
     extra_hosts:
       - "host.docker.internal:host-gateway"
     healthcheck:
@@ -64,7 +64,7 @@ services:
     ports:
       - "127.0.0.1:${STREAMLIT_PORT:-9400}:8501"
     volumes:
-      - ./donnees:/app/donnees
+      - ${FACTURES_DATA_DIR:-./donnees}:/app/donnees
     depends_on:
       api:
         condition: service_healthy

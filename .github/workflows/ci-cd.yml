@@ -1,0 +1,74 @@
+name: CI/CD - Factures
+
+on:
+  push:
+    branches:
+      - production
+  pull_request:
+    branches:
+      - production
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: Tests Python
+    runs-on: ubuntu-latest
+    steps:
+      - name: Recuperer le code
+        uses: actions/checkout@v4
+
+      - name: Installer Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Installer les dependances
+        run: python -m pip install -r requirements.txt
+
+      - name: Verifier la configuration Docker Compose
+        run: docker compose config --quiet
+
+      - name: Lancer les tests
+        run: python -m pytest tests/ -v
+
+  deploy:
+    name: Deploiement local avec Docker Compose
+    needs: tests
+    if: github.ref == 'refs/heads/production' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: [self-hosted, Windows, X64]
+    env:
+      FACTURES_DATA_DIR: ${{ vars.FACTURES_DATA_DIR }}
+    steps:
+      - name: Recuperer le code
+        uses: actions/checkout@v4
+
+      - name: Verifier le dossier de donnees persistant
+        shell: pwsh
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:FACTURES_DATA_DIR)) {
+            throw "Configure la variable Actions FACTURES_DATA_DIR avec le chemin absolu du dossier donnees persistant."
+          }
+
+          $dossierDonnees = [System.IO.Path]::GetFullPath($env:FACTURES_DATA_DIR)
+          $espaceActions = [System.IO.Path]::GetFullPath($env:GITHUB_WORKSPACE).TrimEnd('\')
+          $prefixeEspaceActions = $espaceActions + '\'
+          $prefixeDossierDonnees = $dossierDonnees.TrimEnd('\') + '\'
+
+          if (-not (Test-Path -LiteralPath $dossierDonnees -PathType Container)) {
+            throw "Le dossier de donnees n'existe pas : $dossierDonnees"
+          }
+
+          if ($dossierDonnees.Equals($espaceActions, [System.StringComparison]::OrdinalIgnoreCase) -or
+              $dossierDonnees.StartsWith($prefixeEspaceActions, [System.StringComparison]::OrdinalIgnoreCase) -or
+              $espaceActions.StartsWith($prefixeDossierDonnees, [System.StringComparison]::OrdinalIgnoreCase)) {
+            throw "FACTURES_DATA_DIR doit etre hors de l'espace de travail temporaire GitHub Actions."
+          }
+
+      - name: Deployer les services
+        shell: pwsh
+        run: docker compose up -d --build
