@@ -96,9 +96,21 @@ def initialiser_base(conn: sqlite3.Connection) -> None:
             nb_fichiers_recus     INTEGER NOT NULL,
             nb_fichiers_traites   INTEGER NOT NULL,
             fichiers_json         TEXT    NOT NULL,
+            lue                   INTEGER NOT NULL DEFAULT 0,
             cree_le               TEXT    NOT NULL DEFAULT (datetime('now'))
         )
     """)
+    colonnes_notifications = {
+        ligne["name"]
+        for ligne in conn.execute(
+            "PRAGMA table_info(notifications_email)"
+        ).fetchall()
+    }
+    if "lue" not in colonnes_notifications:
+        conn.execute(
+            "ALTER TABLE notifications_email "
+            "ADD COLUMN lue INTEGER NOT NULL DEFAULT 0"
+        )
     conn.commit()
 
 
@@ -221,7 +233,7 @@ def lister_notifications_email(conn: sqlite3.Connection, limite: int = 5) -> lis
     lignes = conn.execute(
         """
         SELECT id, cle_email, sujet, nb_fichiers_recus, nb_fichiers_traites,
-               fichiers_json, cree_le
+               fichiers_json, lue, cree_le
         FROM notifications_email
         ORDER BY id DESC
         LIMIT ?
@@ -236,10 +248,28 @@ def lister_notifications_email(conn: sqlite3.Connection, limite: int = 5) -> lis
             "nb_fichiers_recus": ligne["nb_fichiers_recus"],
             "nb_fichiers_traites": ligne["nb_fichiers_traites"],
             "fichiers": json.loads(ligne["fichiers_json"]),
+            "lue": bool(ligne["lue"]),
             "cree_le": ligne["cree_le"],
         }
         for ligne in lignes
     ]
+
+
+def compter_notifications_email_non_lues(conn: sqlite3.Connection) -> int:
+    """Retourne le nombre total de notifications e-mail non lues."""
+    ligne = conn.execute(
+        "SELECT COUNT(*) AS nombre FROM notifications_email WHERE lue = 0"
+    ).fetchone()
+    return ligne["nombre"]
+
+
+def marquer_notifications_email_lues(conn: sqlite3.Connection) -> int:
+    """Marque comme lues toutes les notifications e-mail non lues."""
+    curseur = conn.execute(
+        "UPDATE notifications_email SET lue = 1 WHERE lue = 0"
+    )
+    conn.commit()
+    return curseur.rowcount
 
 
 # ---------------------------------------------------------------------------

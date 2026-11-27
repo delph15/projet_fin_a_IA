@@ -32,8 +32,10 @@ lancée directement sur Windows avant le premier démarrage Compose.
 | n8n | http://localhost:<N8N_PORT> (valeur actuelle dans `.env` : 5800) |
 | Documentation API | http://localhost:11435/docs |
 
-Les notifications e-mail apparaissent sur la page d'accueil après traitement par n8n.
-Elles indiquent le nombre de pièces jointes reçues, celles traitées et leur statut.
+Les notifications e-mail apparaissent dans la cloche de la page d'accueil après traitement
+par n8n. Le compteur affiche les notifications non lues et s'actualise toutes les deux
+secondes ; ouvrir la cloche les marque comme lues. Chaque notification détaille le nombre
+de pièces jointes reçues, celles traitées et leur statut.
 
 ## Arrêt
 

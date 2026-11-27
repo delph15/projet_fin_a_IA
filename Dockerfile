@@ -20,5 +20,6 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY api ./api
 COPY interface ./interface
+COPY .streamlit ./.streamlit
 
 CMD ["python", "-m", "uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000"]

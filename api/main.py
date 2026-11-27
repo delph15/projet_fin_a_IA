@@ -22,11 +22,13 @@ from pydantic import BaseModel, Field
 
 from base import (
     corriger_champs,
+    compter_notifications_email_non_lues,
     enregistrer_notification_email,
     initialiser_base,
     inserer_facture,
     lister_factures,
     lister_notifications_email as charger_notifications_email,
+    marquer_notifications_email_lues as marquer_notifications_lues,
     mettre_a_jour_statut,
     obtenir_connexion,
     obtenir_facture,
@@ -210,6 +212,28 @@ def lister_notifications_email(limite: int = Query(default=5, ge=1, le=20)):
     conn = obtenir_connexion()
     try:
         return charger_notifications_email(conn, limite)
+    finally:
+        conn.close()
+
+
+@app.get("/notifications/email/resume/")
+def resume_notifications_email(limite: int = Query(default=5, ge=1, le=20)):
+    conn = obtenir_connexion()
+    try:
+        return {
+            "non_lues": compter_notifications_email_non_lues(conn),
+            "notifications": charger_notifications_email(conn, limite),
+        }
+    finally:
+        conn.close()
+
+
+@app.put("/notifications/email/lire/")
+def lire_notifications_email():
+    conn = obtenir_connexion()
+    try:
+        nombre = marquer_notifications_lues(conn)
+        return {"nb_mises_a_jour": nombre}
     finally:
         conn.close()
 

@@ -7,6 +7,7 @@
 # Streamlit lit et valide via l'API, ne traite jamais directement.
 
 import base64
+import html as html_lib
 import os
 from pathlib import Path
 
@@ -25,18 +26,165 @@ st.set_page_config(
     layout="wide",
 )
 
+st.markdown(
+    """
+    <style>
+    .block-container {
+        max-width: 1440px;
+        padding: 4rem 2.25rem 3rem;
+    }
+    h1, h2, h3 {
+        color: inherit;
+        letter-spacing: -0.035em;
+    }
+    h1 {
+        font-size: clamp(1.8rem, 3vw, 2.35rem);
+        font-weight: 720;
+    }
+    [data-testid="stCaptionContainer"] {
+        opacity: 0.76;
+    }
+    [data-testid="stCaptionContainer"] p {
+        opacity: 1;
+    }
+    .section-kicker {
+        margin: 0.4rem 0 0.7rem;
+        color: inherit;
+        font-size: 0.73rem;
+        font-weight: 700;
+        letter-spacing: 0.11em;
+        text-transform: uppercase;
+        opacity: 0.76;
+    }
+    .metric-card {
+        min-height: 100px;
+        padding: 1rem 1.05rem;
+        border: 1px solid rgba(127, 139, 158, 0.3);
+        border-left: 4px solid var(--metric-accent);
+        border-radius: 14px;
+        background: transparent;
+        box-shadow: 0 3px 12px rgba(0, 0, 0, 0.08);
+    }
+    .metric-card__label {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        color: inherit;
+        font-size: 0.82rem;
+        font-weight: 600;
+        opacity: 0.78;
+    }
+    .metric-card__dot {
+        width: 0.48rem;
+        height: 0.48rem;
+        border-radius: 50%;
+        background: var(--metric-accent);
+    }
+    .metric-card__value {
+        margin-top: 0.55rem;
+        color: inherit;
+        font-size: 1.75rem;
+        font-weight: 750;
+        line-height: 1.1;
+    }
+    .ui-fields-table {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0;
+        overflow: hidden;
+        border: 1px solid rgba(127, 139, 158, 0.3);
+        border-radius: 12px;
+        background: transparent;
+    }
+    .ui-fields-table th {
+        padding: 0.7rem 0.8rem;
+        background: transparent;
+        color: inherit;
+        font-size: 0.74rem;
+        font-weight: 650;
+        text-align: left;
+        opacity: 0.8;
+    }
+    .ui-fields-table td {
+        padding: 0.72rem 0.8rem;
+        border-top: 1px solid rgba(127, 139, 158, 0.24);
+        color: inherit;
+        font-size: 0.86rem;
+        overflow-wrap: anywhere;
+    }
+    .ui-fields-table td:first-child {
+        color: inherit;
+        white-space: nowrap;
+        opacity: 0.76;
+    }
+    .stTabs [data-baseweb="tab-list"] {
+        gap: 0.35rem;
+        border-bottom: 1px solid rgba(127, 139, 158, 0.3);
+    }
+    .stTabs [data-baseweb="tab"] {
+        padding: 0.65rem 1rem;
+        color: var(--text-color);
+        font-weight: 600;
+        opacity: 0.8;
+    }
+    .stTabs [aria-selected="true"] {
+        opacity: 1;
+    }
+    [data-testid="stExpander"] {
+        overflow: hidden;
+        border: 1px solid rgba(127, 139, 158, 0.3);
+        border-radius: 12px;
+        background: transparent;
+    }
+    [data-testid="stFileUploader"] section {
+        border-color: rgba(127, 139, 158, 0.45);
+        border-radius: 12px;
+        background: transparent;
+    }
+    [data-testid="stBaseButton-primary"] {
+        box-shadow: 0 4px 10px rgba(66, 99, 235, 0.18);
+    }
+    .stButton > button {
+        border-radius: 9px;
+        font-weight: 600;
+    }
+    hr {
+        border-color: rgba(127, 139, 158, 0.3);
+    }
+    @media (max-width: 700px) {
+        .block-container {
+            padding: 3.5rem 1rem 2rem;
+        }
+        .metric-card {
+            min-height: 84px;
+            padding: 0.8rem;
+        }
+        .metric-card__value {
+            font-size: 1.45rem;
+        }
+        .ui-fields-table td,
+        .ui-fields-table th {
+            padding: 0.55rem 0.45rem;
+            font-size: 0.76rem;
+        }
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
 # ---------------------------------------------------------------------------
 # Constantes d'affichage
 # ---------------------------------------------------------------------------
 
 COULEUR_STATUT = {
-    "recue":      ("#888888", "Reçue"),
-    "extraite":   ("#4a90d9", "Extraite"),
-    "a_verifier": ("#e67e22", "À vérifier"),
-    "prete":      ("#27ae60", "Prête"),
-    "validee":    ("#1abc9c", "Validée"),
-    "rejetee":    ("#e74c3c", "Rejetée"),
-    "doublon":    ("#9b59b6", "Doublon"),
+    "recue":      ("#64748b", "Reçue"),
+    "extraite":   ("#2563eb", "Extraite"),
+    "a_verifier": ("#c2410c", "À vérifier"),
+    "prete":      ("#15803d", "Prête"),
+    "validee":    ("#0f766e", "Validée"),
+    "rejetee":    ("#b91c1c", "Rejetée"),
+    "doublon":    ("#7e22ce", "Doublon"),
 }
 
 SOURCE_LABELS = {
@@ -105,16 +253,17 @@ def _fr_vers_iso(date_fr: str) -> str:
 
 def couleur_confiance(conf) -> str:
     if conf is None:
-        return "#888888"
+        return "#64748b"
     if conf >= 0.90:
-        return "#27ae60"
+        return "#15803d"
     if conf >= 0.70:
-        return "#e67e22"
-    return "#e74c3c"
+        return "#c2410c"
+    return "#b91c1c"
 
 
 def badge_statut(statut: str) -> str:
-    couleur, libelle = COULEUR_STATUT.get(statut, ("#888888", statut))
+    couleur, libelle = COULEUR_STATUT.get(statut, ("#64748b", statut))
+    libelle = html_lib.escape(libelle)
     return (
         f'<span style="background:{couleur};color:white;padding:2px 10px;'
         f'border-radius:12px;font-size:0.8em;font-weight:600">{libelle}</span>'
@@ -152,10 +301,10 @@ def get_factures(statut: str = None) -> list[dict]:
         return []
 
 
-def get_notifications_email(limite: int = 5) -> list[dict]:
+def get_notifications_email(limite: int = 5) -> dict:
     try:
         r = requests.get(
-            f"{API_URL}/notifications/email/",
+            f"{API_URL}/notifications/email/resume/",
             params={"limite": limite},
             timeout=5,
         )
@@ -163,7 +312,19 @@ def get_notifications_email(limite: int = 5) -> list[dict]:
         return r.json()
     except requests.RequestException as e:
         st.error(f"Impossible de charger les notifications e-mail : {e}")
-        return []
+        return {"non_lues": None, "notifications": []}
+
+
+def marquer_notifications_email_lues() -> None:
+    if not st.session_state.get("cloche_notifications_ouverte"):
+        return
+
+    try:
+        reponse = requests.put(f"{API_URL}/notifications/email/lire/", timeout=5)
+        reponse.raise_for_status()
+        st.session_state.pop("erreur_lecture_notifications", None)
+    except requests.RequestException as e:
+        st.session_state.erreur_lecture_notifications = str(e)
 
 
 def get_facture(id_facture: int) -> dict | None:
@@ -251,19 +412,19 @@ def afficher_champs(f: dict) -> None:
         src_lib = SOURCE_LABELS.get(src, src or "—")
         lignes_html.append(
             "<tr>"
-            f"<td style='padding:5px 8px;color:#555;font-size:0.88em'>{CHAMPS_LABELS[champ]}</td>"
-            f"<td style='padding:5px 8px;font-weight:600'>{valeur}</td>"
-            f"<td style='padding:5px 8px;text-align:center'>{badge_confiance(conf)}</td>"
-            f"<td style='padding:5px 8px;color:#999;font-size:0.82em'>{src_lib}</td>"
+            f"<td>{html_lib.escape(CHAMPS_LABELS[champ])}</td>"
+            f"<td><strong>{html_lib.escape(valeur)}</strong></td>"
+            f"<td style='text-align:center'>{badge_confiance(conf)}</td>"
+            f"<td>{html_lib.escape(str(src_lib))}</td>"
             "</tr>"
         )
     html = (
-        "<table style='width:100%;border-collapse:collapse'>"
-        "<thead><tr style='border-bottom:1px solid #eee'>"
-        "<th style='padding:4px 8px;text-align:left;color:#aaa;font-weight:500;font-size:0.82em'>Champ</th>"
-        "<th style='padding:4px 8px;text-align:left;color:#aaa;font-weight:500;font-size:0.82em'>Valeur</th>"
-        "<th style='padding:4px 8px;text-align:center;color:#aaa;font-weight:500;font-size:0.82em'>Confiance</th>"
-        "<th style='padding:4px 8px;text-align:left;color:#aaa;font-weight:500;font-size:0.82em'>Source</th>"
+        "<table class='ui-fields-table'>"
+        "<thead><tr>"
+        "<th>Champ</th>"
+        "<th>Valeur</th>"
+        "<th style='text-align:center'>Confiance</th>"
+        "<th>Source</th>"
         "</tr></thead>"
         "<tbody>" + "".join(lignes_html) + "</tbody>"
         "</table>"
@@ -279,21 +440,21 @@ def afficher_controles(f: dict) -> None:
 
     def indicateur(ok: bool, label_ok: str, label_ko: str) -> str:
         if ok:
-            return f'<div style="color:#27ae60;margin:3px 0">● {label_ok}</div>'
-        return f'<div style="color:#e74c3c;margin:3px 0">● {label_ko}</div>'
+            return f'<div style="color:#15803d;margin:5px 0">● {label_ok}</div>'
+        return f'<div style="color:#b91c1c;margin:5px 0">● {label_ko}</div>'
 
     html = (
         indicateur(arith,   "HT + TVA = TTC valide", "HT + TVA ≠ TTC")
         + indicateur(date_ok, "Date valide",            "Date invalide")
     )
     if doublon:
-        html += '<div style="color:#9b59b6;margin:3px 0">● Doublon détecté</div>'
+        html += '<div style="color:#7e22ce;margin:5px 0">● Doublon détecté</div>'
 
     conf_ocr = f.get("conf_ocr") or 0
     nb_div   = f.get("nb_divergences") or 0
     html += f"<div style='margin-top:8px'>Confiance OCR : {badge_confiance(conf_ocr)}</div>"
     if nb_div > 0:
-        html += f'<div style="color:#e67e22;margin-top:4px">⚠ {nb_div} divergence(s) regex / IA</div>'
+        html += f'<div style="color:#c2410c;margin-top:6px">⚠ {nb_div} divergence(s) regex / IA</div>'
 
     st.markdown(html, unsafe_allow_html=True)
 
@@ -408,49 +569,68 @@ def afficher_tableau_de_bord(toutes: list[dict]) -> None:
         s = f.get("statut", "inconnu")
         compteurs[s] = compteurs.get(s, 0) + 1
 
+    st.markdown('<div class="section-kicker">Suivi des factures</div>', unsafe_allow_html=True)
     ordre = ["a_verifier", "prete", "validee", "rejetee", "doublon"]
     cols  = st.columns(len(ordre))
     for col, statut in zip(cols, ordre):
         n                 = compteurs.get(statut, 0)
-        couleur, libelle  = COULEUR_STATUT.get(statut, ("#888", statut))
+        couleur, libelle  = COULEUR_STATUT.get(statut, ("#64748b", statut))
         col.markdown(
-            f'<div style="text-align:center;padding:8px 4px">'
-            f'<div style="font-size:1.6em;font-weight:700;color:{couleur}">{n}</div>'
-            f'<div style="font-size:0.8em;color:#777">{libelle}</div>'
+            f'<div class="metric-card" style="--metric-accent:{couleur}">'
+            f'<div class="metric-card__label"><span class="metric-card__dot" aria-hidden="true"></span>{libelle}</div>'
+            f'<div class="metric-card__value">{n}</div>'
             f'</div>',
             unsafe_allow_html=True,
         )
 
 
-@st.fragment(run_every="10s")
-def afficher_notifications_email() -> None:
-    st.subheader("Notifications e-mail")
-    notifications = get_notifications_email()
-    if not notifications:
-        st.caption("Aucun courriel traité récemment.")
-        return
+@st.fragment(run_every="2s")
+def afficher_cloche_notifications() -> None:
+    resume = get_notifications_email()
+    notifications = resume["notifications"]
+    nb_non_lues = resume["non_lues"]
 
-    for notification in notifications:
-        recus = notification["nb_fichiers_recus"]
-        traites = notification["nb_fichiers_traites"]
-        erreurs = max(recus - traites, 0)
-        sujet = notification.get("sujet") or "(sans objet)"
+    cloche = st.popover(
+        f"🔔 {nb_non_lues if nb_non_lues is not None else '—'}",
+        help="Afficher les notifications e-mail récentes",
+        key="cloche_notifications_ouverte",
+        on_change=marquer_notifications_email_lues,
+    )
+    with cloche:
+        if not cloche.open:
+            return
 
-        message = f"Courriel reçu — {recus} fichier(s) joint(s), {traites} traité(s)"
-        if erreurs:
-            st.warning(f"{message}, {erreurs} en erreur ou non pris en charge.")
-        else:
-            st.success(message + ".")
+        st.subheader("Notifications e-mail")
+        st.caption("5 courriels récents au maximum · actualisation automatique")
+        erreur_lecture = st.session_state.pop("erreur_lecture_notifications", None)
+        if erreur_lecture:
+            st.error(f"Impossible de marquer les notifications comme lues : {erreur_lecture}")
+        if not notifications:
+            st.caption("Aucun courriel traité récemment.")
+            return
 
-        st.caption(f"Objet : {sujet} · Traité le {notification['cree_le']}")
-        for fichier in notification["fichiers"]:
-            nom = fichier["fichier"]
-            if fichier.get("erreur"):
-                st.caption(f"• {nom} — Erreur : {fichier['erreur']}")
-            else:
-                statut = fichier.get("statut", "inconnu")
-                libelle = COULEUR_STATUT.get(statut, ("#888888", statut))[1]
-                st.caption(f"• {nom} — {libelle}")
+        for notification in notifications:
+            recus = notification["nb_fichiers_recus"]
+            traites = notification["nb_fichiers_traites"]
+            erreurs = max(recus - traites, 0)
+            sujet = notification.get("sujet") or "(sans objet)"
+
+            message = f"Courriel reçu — {recus} fichier(s) joint(s), {traites} traité(s)"
+            with st.container(border=True):
+                if erreurs:
+                    st.warning(f"{message}, {erreurs} en erreur ou non pris en charge.")
+                else:
+                    st.success(message + ".")
+
+                st.caption(f"Objet : {sujet} · Traité le {notification['cree_le']}")
+                for fichier in notification["fichiers"]:
+                    nom = fichier["fichier"]
+                    if fichier.get("erreur"):
+                        st.caption(f"• {nom} — Erreur : {fichier['erreur']}")
+                    else:
+                        statut = fichier.get("statut", "inconnu")
+                        libelle = COULEUR_STATUT.get(statut, ("#64748b", statut))[1]
+                        st.caption(f"• {nom} — {libelle}")
 
 
 # ---------------------------------------------------------------------------
@@ -692,17 +872,19 @@ def main() -> None:
         '<span style="color:#e74c3c;font-size:0.85em">● API hors ligne</span>'
     )
 
-    col_titre, col_statut = st.columns([5, 1])
+    col_titre, col_statut, col_notifications = st.columns([5, 1, 1])
     with col_titre:
+        st.caption("GESTION · CONTRÔLE · VALIDATION HUMAINE")
         st.title("Traitement automatisé des factures")
+        st.caption("Centralisez les factures à vérifier, à valider et déjà traitées.")
     with col_statut:
         st.markdown("<div style='padding-top:18px'>" + statut_api + "</div>", unsafe_allow_html=True)
+    with col_notifications:
+        afficher_cloche_notifications()
 
     toutes = get_factures()
     if toutes:
         afficher_tableau_de_bord(toutes)
-    st.markdown("---")
-    afficher_notifications_email()
     st.markdown("---")
 
     onglet1, onglet2 = st.tabs(["File d'attente", "Historique"])

@@ -35,8 +35,9 @@ Ne rendez pas le port 11434 accessible à des réseaux non fiables ; vérifiez l
 
 Importer `api/n8n/workflow_factures.json` dans n8n et activer le workflow Webhook.
 La branche e-mail enregistre un bilan des pièces jointes traitées ; Streamlit affiche les
-dernières notifications et leur nombre, avec actualisation automatique. La réception IMAP
-demande la configuration de ses identifiants dans n8n.
+notifications récentes dans une cloche, avec le nombre total de courriels non lus actualisé
+toutes les deux secondes. L'ouverture de la cloche marque les notifications comme lues.
+La réception IMAP demande la configuration de ses identifiants dans n8n.
 
 ## Lancement
 

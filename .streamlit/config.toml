@@ -1,0 +1,15 @@
+[theme]
+base = "light"
+font = "sans serif"
+
+[theme.light]
+primaryColor = "#4263eb"
+backgroundColor = "#f5f7fb"
+secondaryBackgroundColor = "#ffffff"
+textColor = "#17243a"
+
+[theme.dark]
+primaryColor = "#9aaeff"
+backgroundColor = "#0e1117"
+secondaryBackgroundColor = "#171d29"
+textColor = "#f1f5f9"

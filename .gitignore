@@ -23,6 +23,7 @@ donnees/dev/
 donnees/test/
 donnees/verite_terrain/
 donnees/entrant/
+donnees/originaux/
 
 # Résultats d'évaluation (gros fichiers)
 evaluation/resultats/
